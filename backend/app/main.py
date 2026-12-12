@@ -1,5 +1,7 @@
 """FastAPI app: compare two models side by side, judge them, collect feedback."""
 import asyncio
+import hashlib
+import hmac
 import json
 import os
 import re
@@ -8,9 +10,9 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
-from fastapi.responses import FileResponse, StreamingResponse
+from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -37,6 +39,73 @@ async def lifespan(_: FastAPI):
 
 
 app = FastAPI(title="Model Comparison", lifespan=lifespan)
+
+
+# ---------- passphrase gate ----------
+# Set APP_PASSPHRASE to require a shared passphrase; leave it unset (local dev) for no gate.
+# The session cookie is "<expiry>.<hmac>". Changing APP_PASSPHRASE (or SESSION_SECRET) logs everyone out.
+
+PASSPHRASE = os.environ.get("APP_PASSPHRASE") or None
+SESSION_DAYS = float(os.environ.get("SESSION_DAYS", "30"))
+_SESSION_KEY = hashlib.sha256(
+    ("session:" + (os.environ.get("SESSION_SECRET") or PASSPHRASE or "")).encode()).digest()
+COOKIE = "mc_session"
+OPEN_PATHS = {"/api/health", "/api/session", "/api/login", "/api/logout"}
+
+
+def _sign(exp: int) -> str:
+    return hmac.new(_SESSION_KEY, str(exp).encode(), hashlib.sha256).hexdigest()
+
+
+def _valid_session(token: Optional[str]) -> bool:
+    if not token or "." not in token:
+        return False
+    exp, sig = token.split(".", 1)
+    return exp.isdigit() and int(exp) > time.time() and hmac.compare_digest(sig, _sign(int(exp)))
+
+
+def _authed(request: Request) -> bool:
+    return PASSPHRASE is None or _valid_session(request.cookies.get(COOKIE))
+
+
+@app.middleware("http")
+async def passphrase_gate(request: Request, call_next):
+    path = request.url.path
+    # The SPA shell and assets stay public so the login screen can load; all data lives under /api.
+    if path.startswith("/api/") and path not in OPEN_PATHS and not _authed(request):
+        return JSONResponse({"detail": "Passphrase required"}, status_code=401)
+    return await call_next(request)
+
+
+class LoginRequest(BaseModel):
+    passphrase: str
+
+
+@app.get("/api/session")
+async def session(request: Request) -> Dict[str, bool]:
+    return {"required": PASSPHRASE is not None, "authenticated": _authed(request)}
+
+
+@app.post("/api/login")
+async def login(body: LoginRequest, request: Request) -> JSONResponse:
+    if PASSPHRASE is None:
+        return JSONResponse({"ok": True})
+    if not hmac.compare_digest(body.passphrase.encode(), PASSPHRASE.encode()):
+        await asyncio.sleep(1)  # slow down guessing
+        raise HTTPException(401, "Wrong passphrase")
+    max_age = int(SESSION_DAYS * 86400)
+    exp = int(time.time()) + max_age
+    resp = JSONResponse({"ok": True})
+    resp.set_cookie(COOKIE, f"{exp}.{_sign(exp)}", max_age=max_age, httponly=True, samesite="lax",
+                    secure=request.url.scheme == "https")
+    return resp
+
+
+@app.post("/api/logout")
+async def logout() -> JSONResponse:
+    resp = JSONResponse({"ok": True})
+    resp.delete_cookie(COOKIE)
+    return resp
 
 
 # ---------- config / catalog ----------

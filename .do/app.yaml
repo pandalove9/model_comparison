@@ -18,3 +18,7 @@ services:
         scope: RUN_TIME
         type: SECRET
         value: "set-in-console"         # set the real key in the DO console (encrypted)
+      - key: APP_PASSPHRASE
+        scope: RUN_TIME
+        type: SECRET
+        value: "set-in-console"         # shared passphrase users enter on the login screen

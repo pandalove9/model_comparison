@@ -5,8 +5,14 @@ function errorText(data, status) {
   return `HTTP ${status}`;
 }
 
+/** Any 401 from the API means the session expired: tell App to show the login screen. */
+function check401(r) {
+  if (r.status === 401) window.dispatchEvent(new Event('auth-required'));
+}
+
 export async function getJSON(url) {
   const r = await fetch(url);
+  check401(r);
   const data = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(errorText(data, r.status));
   return data;
@@ -14,6 +20,7 @@ export async function getJSON(url) {
 
 export async function postJSON(url, body) {
   const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  check401(r);
   const data = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(errorText(data, r.status));
   return data;
@@ -24,6 +31,7 @@ export async function streamCompare(body, signal, onEvent) {
   const res = await fetch('/api/compare', {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal,
   });
+  check401(res);
   if (!res.ok) throw new Error(errorText(await res.json().catch(() => ({})), res.status));
   const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
   let buf = '';
