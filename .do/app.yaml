@@ -1,0 +1,20 @@
+# DigitalOcean App Platform spec. Create with:  doctl apps create --spec .do/app.yaml
+# or import the repo in the DO console (it will detect the Dockerfile) and copy these settings.
+name: model-comparison
+services:
+  - name: web
+    github:
+      repo: pandalove9/model_comparison
+      branch: main
+      deploy_on_push: true
+    dockerfile_path: Dockerfile
+    http_port: 8080
+    instance_count: 1                  # keep at 1: SQLite lives on the instance's ephemeral disk
+    instance_size_slug: apps-s-1vcpu-1gb
+    health_check:
+      http_path: /api/health
+    envs:
+      - key: DO_KEY
+        scope: RUN_TIME
+        type: SECRET
+        value: "set-in-console"         # set the real key in the DO console (encrypted)

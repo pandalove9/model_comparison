@@ -1,0 +1,98 @@
+# Sample scenarios selectable in the UI. Each fills the system prompt, prompt and
+# (optionally) the judge's extra dimensions. Chosen to cover different task types and
+# to include traps where models tend to differ.
+
+scenarios:
+  - id: code_bugfix
+    title: "Code: find and fix the bug"
+    category: code
+    system_prompt: ""
+    prompt: |
+      This Python function should return the median of a list of numbers, but users report wrong results.
+      Find every bug, explain each in one line, and give the corrected function with a few test cases.
+
+      ```python
+      def median(nums):
+          nums.sort()
+          mid = len(nums) / 2
+          if len(nums) % 2 == 0:
+              return nums[mid] + nums[mid + 1] / 2
+          return nums[mid]
+      ```
+    dimensions: "finds all bugs (index type, off-by-one, operator precedence, mutates input, empty list)"
+
+  - id: code_sql
+    title: "Code: SQL query with edge cases"
+    category: code
+    system_prompt: "You are a senior data engineer. Target PostgreSQL."
+    prompt: |
+      Tables: customers(id, name, country), orders(id, customer_id, amount, created_at).
+      Write a query returning, for each country, the customer with the highest total order amount in 2026,
+      including countries whose customers placed no orders (show NULL for them). Handle ties by returning all tied customers.
+    dimensions: "handles ties; includes countries with no orders"
+
+  - id: reasoning_trap
+    title: "Reasoning: word problem with a trap"
+    category: reasoning_math
+    system_prompt: ""
+    prompt: |
+      A bat and a ball cost $1.10 in total. The bat costs $1.00 more than the ball.
+      A second shop sells the same ball for 20% less. How much would you pay for the bat from the first shop
+      and three balls from the second shop? Show your reasoning briefly, then give the final amount.
+    dimensions: ""
+
+  - id: creative_constraints
+    title: "Creative: story with strict constraints"
+    category: creative_writing
+    system_prompt: ""
+    prompt: |
+      Write a 6-sentence story about a lighthouse keeper who receives a letter from the future.
+      Constraints: exactly 6 sentences, no sentence longer than 20 words, the word "salt" must appear exactly twice,
+      and the last sentence must be a question.
+    dimensions: "obeys every constraint exactly"
+
+  - id: summarize_exec
+    title: "Summarization: incident report for execs"
+    category: summarization
+    system_prompt: ""
+    prompt: |
+      Summarize this incident report in 3 bullet points for a non-technical executive, then list 2 follow-up actions.
+
+      At 02:14 UTC the primary Postgres node in region NYC3 ran out of disk after a runaway logging change
+      (PR #4821) increased log verbosity 40x. Failover to the replica took 11 minutes instead of the expected 2
+      because the replica was 9 minutes behind due to a long-running analytics query. During the outage, checkout
+      API error rate peaked at 38% and roughly 1,900 orders failed; 1,650 were retried automatically, 250 customers
+      saw an error page. The logging change was reverted at 02:41, disk was expanded at 02:55, and full service
+      resumed at 03:02. No data was lost. The on-call engineer noted that the disk-usage alert fired at 95% instead
+      of the configured 80% because the alert rule referenced an old volume name.
+    dimensions: "suitable for a non-technical executive; faithful numbers"
+
+  - id: extract_json
+    title: "Extraction: messy text to JSON"
+    category: data_extraction
+    system_prompt: "Return only valid JSON. No prose, no code fences."
+    prompt: |
+      Extract all meetings into a JSON array of objects with keys: title, date (YYYY-MM-DD), start (HH:MM, 24h),
+      duration_minutes (integer), attendees (array of first names). Today is 2026-12-11 (Friday).
+
+      "Hey team — quick planning sync next Monday at 3pm for 45 min with Priya, Tom and me (Alex).
+      Also the vendor review got moved to the 18th, 10:30-11:15, just Tom and Priya.
+      Oh and Sam wants a 1:1 with me tomorrow morning at 9, half an hour."
+    dimensions: "valid JSON only; correct date resolution"
+
+  - id: factual_explain
+    title: "Factual: explain a concept simply"
+    category: factual_qa
+    system_prompt: ""
+    prompt: "Explain how HTTPS keeps my data safe, to someone who is not technical. Use one everyday analogy and keep it under 150 words."
+    dimensions: "under 150 words; accurate without jargon"
+
+  - id: business_email
+    title: "Business: delicate customer reply"
+    category: conversation
+    system_prompt: "You are a support lead at a cloud hosting company."
+    prompt: |
+      A long-time customer writes: "Your outage last night cost us a day of sales. Third time this year.
+      I'm seriously considering moving to another provider." Draft a reply that acknowledges the impact,
+      does not admit legal liability, offers a concrete next step, and stays under 120 words.
+    dimensions: "empathetic but no liability admission; concrete next step"

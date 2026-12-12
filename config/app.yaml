@@ -1,0 +1,32 @@
+# App settings. Any key here can be overridden by an env var — see backend/app/config.py (ENV_OVERRIDES).
+
+inference:
+  base_url: https://inference.do-ai.run/v1   # DigitalOcean serverless inference (OpenAI-compatible)
+  connect_timeout_s: 10
+  models_cache_ttl_s: 600                    # how long to cache the live /models list
+
+generation:
+  default_max_tokens: 2048
+  max_tokens_limit: 32000
+  default_temperature: 0.7
+
+timeouts:
+  default_s: 120      # per-model total time budget for a comparison run
+  max_s: 600          # upper bound a user can pick in the UI
+
+judge:
+  default_model: qwen3.8-max
+  max_tokens: 8192           # reasoning judges spend tokens thinking before the JSON
+  temperature: 0
+  timeout_s: 240
+  max_chars_per_response: 40000   # longer responses are truncated before judging
+  min_rubrics: 3
+  max_rubrics: 6
+
+storage:
+  sqlite_path: data/app.db   # ephemeral on DO App Platform: wiped on redeploy/restart
+
+ui:
+  default_model_a: deepseek-v4-pro-0813
+  default_model_b: kimi-k3.1-pro
+  history_limit: 200

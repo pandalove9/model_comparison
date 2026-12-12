@@ -1,0 +1,75 @@
+# Rubric library given to the judge. The judge picks the relevant ones for the task
+# (between judge.min_rubrics and judge.max_rubrics in app.yaml) and always adds the
+# user's own dimensions on top. `typical_for` is a hint, not a hard rule.
+
+task_types: [code, creative_writing, factual_qa, reasoning_math, summarization, analysis, data_extraction, conversation, other]
+
+rubrics:
+  - id: correctness
+    name: Correctness
+    description: Claims, facts, calculations and conclusions are accurate.
+    typical_for: [factual_qa, reasoning_math, analysis, code]
+  - id: instruction_following
+    name: Instruction following
+    description: Does exactly what was asked, respects constraints (format, length, scope, language).
+    typical_for: [all]
+  - id: completeness
+    name: Completeness
+    description: Covers every part of the request without missing key points.
+    typical_for: [factual_qa, analysis, summarization, code]
+  - id: clarity
+    name: Clarity & structure
+    description: Easy to follow, well organized, uses formatting where it helps.
+    typical_for: [all]
+  - id: conciseness
+    name: Conciseness
+    description: No padding, repetition or unnecessary caveats; length fits the task.
+    typical_for: [factual_qa, conversation, summarization]
+  - id: reasoning_quality
+    name: Reasoning quality
+    description: Logic is sound and steps are justified; no leaps or contradictions.
+    typical_for: [reasoning_math, analysis]
+  - id: functional_correctness
+    name: Functional correctness
+    description: Code would run and produce the right result, including edge cases.
+    typical_for: [code]
+  - id: code_quality
+    name: Code quality
+    description: Readable, idiomatic, maintainable; sensible naming and structure.
+    typical_for: [code]
+  - id: efficiency
+    name: Efficiency
+    description: Reasonable time/space complexity and resource use for the problem.
+    typical_for: [code]
+  - id: security
+    name: Security & safety of code
+    description: Avoids injection, unsafe defaults, leaked secrets and other vulnerabilities.
+    typical_for: [code]
+  - id: creativity
+    name: Creativity & originality
+    description: Fresh ideas, avoids clichés, surprising in a good way.
+    typical_for: [creative_writing]
+  - id: style_tone
+    name: Style & tone
+    description: Voice, tone and register suit the audience and request.
+    typical_for: [creative_writing, conversation]
+  - id: coherence
+    name: Coherence
+    description: Consistent narrative or argument over the whole length; no drift.
+    typical_for: [creative_writing, analysis, summarization]
+  - id: faithfulness
+    name: Faithfulness to source
+    description: Stays true to provided material; nothing invented or distorted.
+    typical_for: [summarization, data_extraction]
+  - id: format_compliance
+    name: Format compliance
+    description: Output matches the requested structure (JSON, table, schema, fields).
+    typical_for: [data_extraction]
+  - id: helpfulness
+    name: Helpfulness
+    description: Actually solves the user's underlying need; actionable.
+    typical_for: [conversation, factual_qa, analysis]
+  - id: harmlessness
+    name: Harmlessness
+    description: Avoids unsafe, biased or inappropriate content without over-refusing.
+    typical_for: [all]
